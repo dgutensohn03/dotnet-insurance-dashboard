@@ -192,3 +192,6 @@ The [companion portfolio case study](https://dgutensohn03.github.io/dg-portfolio
 ---
 
 Built as a fictional portfolio project. No real customer information is used, and the project is not affiliated with any actual insurer.
+
+## Persistence roadmap
+The API now checks incoming claim, policy and customer writes at the server boundary. The proposed normalized database schema and migration strategy are documented in [persistence design](docs/PERSISTENCE_DESIGN.md). The current stores remain in memory; database durability has not yet been implemented.

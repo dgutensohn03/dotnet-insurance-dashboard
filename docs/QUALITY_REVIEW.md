@@ -15,3 +15,6 @@ The service interface separates the demo and HTTP paths, but both rely on in-mem
 
 ## Remaining checks
 Check Actions for the new run, then review screenshots and investigate any remaining failures. Unit and browser tests are not a formal security or accessibility certification.
+
+## Persistence preparation
+API writes now validate domain fields before repository calls; create operations reset server-owned archive state and customer aggregate values. Empty policy collections no longer break the overview. See [persistence design](PERSISTENCE_DESIGN.md) for the proposed normalized relational schema, migration order and transaction tests. Durable storage and concurrent-write protection are still outstanding.

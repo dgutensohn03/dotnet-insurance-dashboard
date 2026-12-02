@@ -1,0 +1,15 @@
+# Durable persistence design (proposed)
+
+The current API has three static in-memory collections, separate from the browser demo's larger deterministic fixture. Process restarts discard API changes. Concurrent mutation is not synchronized. Neither the current design nor this plan represents production readiness.
+
+## Model and migration sequence
+
+1. Establish server-side write validation and server-owned lifecycle/aggregate fields. Keep API URLs and the browser demo transport stable.
+2. Introduce normalized customer, policy and claim entities with immutable integer keys. Policy.CustomerId references Customer.Id; Claim.PolicyId references Policy.Id. Policy number and claim number are unique. Customer display names are not identifiers. Maintain the existing HTTP view models through mapping.
+3. Use EF Core with SQLite for reproducible local development and a migration-managed schema. Store money with exact decimal semantics (integer cents where appropriate); do not use floating-point money. Use restrictive foreign keys and recoverable archive operations. Seed fictional rows only into an explicitly empty database.
+4. Put changes and an append-only lifecycle audit event in one transaction. Use an optimistic concurrency token with a conflict response rather than last-write-wins. Derive customer aggregate fields from related policies.
+5. Exercise migrations on empty and existing databases; test duplicate keys, foreign keys, archive/restore, restart persistence, conflicting writes, and API/demo contract behavior. Add a containerized integration gate before advertising the database implementation.
+
+## Boundaries
+
+Keep browser Pages as an isolated session-only demo; it must not connect to a public database. Hosting, authentication, authorization, backup/restore, secrets management, and supported .NET runtime/dependency selection need separate decisions before public API deployment. The database provider and schema are planned, not implemented in this increment.

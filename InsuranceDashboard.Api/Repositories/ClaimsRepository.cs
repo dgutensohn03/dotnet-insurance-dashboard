@@ -18,6 +18,8 @@ public sealed class ClaimsRepository : IClaimsRepository
     public Task<Claim> AddAsync(Claim claim)
     {
         claim.Id = Claims.Count == 0 ? 1 : Claims.Max(c => c.Id) + 1;
+        claim.IsArchived = false;
+        claim.ArchivedAt = null;
         claim.LastUpdatedAt = DateTimeOffset.UtcNow;
         Claims.Add(claim);
         return Task.FromResult(claim);

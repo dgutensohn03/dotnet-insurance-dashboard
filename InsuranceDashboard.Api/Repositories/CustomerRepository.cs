@@ -20,6 +20,10 @@ public sealed class CustomerRepository : ICustomerRepository
     public Task<Customer> AddAsync(Customer customer)
     {
         customer.Id = Customers.Count == 0 ? 1 : Customers.Max(c => c.Id) + 1;
+        customer.IsArchived = false;
+        customer.ArchivedAt = null;
+        customer.PolicyCount = 0;
+        customer.TotalPremium = 0m;
         customer.LastUpdatedAt = DateTimeOffset.UtcNow;
         Customers.Add(customer);
         return Task.FromResult(customer);
