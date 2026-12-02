@@ -25,7 +25,11 @@ test('claim detail and create dialog preserve context, lock scroll, and restore 
   await expect(page.locator('body')).toHaveClass(/modal-open/);
   await expect(page.locator('body')).toHaveCSS('position', 'fixed');
   const topBefore = await page.locator('body').evaluate(el => getComputedStyle(el).top);
-  await page.mouse.wheel(0, 900);
+  if (testInfo.project.name.includes('mobile')) {
+    await page.evaluate(() => window.scrollBy(0, 900));
+  } else {
+    await page.mouse.wheel(0, 900);
+  }
   await expect(page.locator('body')).toHaveCSS('top', topBefore);
   await page.screenshot({ path: testInfo.outputPath('new-claim-modal.png'), fullPage: true });
   await page.keyboard.press('Escape');
@@ -44,12 +48,19 @@ test('claim edits persist in session and recalculate overview data', async ({ pa
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('status')).toContainText('CLM-10482 updated');
   await expect(page.getByLabel('Claim details')).toContainText('$75,000');
-  await page.goto(''); await ready(page);
+  await page.getByRole('button', { name: 'Close claim drawer' }).click();
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Overview' }).click();
+  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+  await expect(page.locator('.attention-item').filter({ hasText: 'CLM-10482' })).toContainText('$75,000');
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Claims' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'CLM-10482' })).toContainText('$75,000');
+  await page.reload();
+  await expect(page.getByRole('row').filter({ hasText: 'CLM-10482' })).toContainText('$42,850');
 });
 
 test('policy maintenance updates premium and status-derived data', async ({ page }) => {
   await page.goto('policies'); await ready(page);
+  await page.getByLabel('Search policies').fill('POL-48392');
   await page.getByRole('row').filter({ hasText: 'POL-48392' }).click();
   await page.getByRole('button', { name: 'Edit policy' }).click();
   const dialog = page.getByRole('dialog', { name: /Edit POL-48392/i });
@@ -82,6 +93,8 @@ test('claim archive and restore lifecycle is recoverable', async ({ page }, test
   await page.screenshot({ path: testInfo.outputPath('archive-confirmation.png'), fullPage: true });
   await confirm.getByRole('button', { name: /archive claim/i }).click();
   await expect(page.getByRole('status')).toContainText('archived');
+  await expect(page.getByLabel('Claim details')).toBeHidden();
+  await expect(page.getByRole('row').filter({ hasText: 'CLM-10482' })).toHaveCount(0);
   await page.getByLabel('Filter claim lifecycle').selectOption('archived');
   await page.getByRole('row').filter({ hasText: 'CLM-10482' }).click();
   await page.getByRole('button', { name: /restore claim/i }).click();
@@ -109,5 +122,6 @@ test('reduced-motion preference disables decorative motion', async ({ page }) =>
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('claims'); await ready(page);
   const duration = await page.locator('.page-content').evaluate(el => getComputedStyle(el).animationDuration);
-  expect(['0s', '0.001s']).toContain(duration);
+  const seconds = duration.split(',').map(s => s.trim()).map(s => parseFloat(s) / (s.endsWith('ms') ? 1000 : 1));
+  expect(seconds.every(s => Number.isFinite(s) && s >= 0 && s <= 0.001)).toBeTruthy();
 });

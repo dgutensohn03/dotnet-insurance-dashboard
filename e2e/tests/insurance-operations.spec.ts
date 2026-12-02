@@ -42,6 +42,8 @@ test('archive and restore claim lifecycle is recoverable', async ({ page }) => {
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: /archive claim/i }).click();
   await expect(page.getByRole('status')).toContainText('archived');
+  await expect(page.getByLabel('Claim details')).toBeHidden();
+  await expect(page.getByRole('row').filter({ hasText: 'CLM-10482' })).toHaveCount(0);
   await page.getByLabel('Filter claim lifecycle').selectOption('archived');
   await page.getByRole('row').filter({ hasText: 'CLM-10482' }).click();
   await page.getByRole('button', { name: /restore claim/i }).click();

@@ -175,6 +175,10 @@ push to main
 → deploy
 ```
 
+## Engineering quality review
+
+See [quality review](docs/QUALITY_REVIEW.md) for browser regressions, corrections and architecture findings. Published demo data survives client-side navigation but resets on full reload. Browser tests run after Pages deployment; a passing unit build alone does not establish that browser workflows pass.
+
 ## Engineering tradeoffs
 
 This project deliberately keeps the persistence layer in-memory so the focus stays on application architecture and interaction design. A production implementation would typically add durable storage, authentication and authorization, stronger relationship constraints, telemetry, audit persistence, concurrency handling, DTO/entity separation, integration/E2E coverage, and domain-specific financial calculations.
