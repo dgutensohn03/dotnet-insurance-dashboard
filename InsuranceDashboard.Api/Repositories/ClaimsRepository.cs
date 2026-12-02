@@ -1,55 +1,37 @@
+using InsuranceDashboard.Api.Data;
 using InsuranceDashboard.Shared.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace InsuranceDashboard.Api.Repositories;
 
-public sealed class ClaimsRepository : IClaimsRepository
+public sealed class ClaimsRepository(InsuranceDbContext db) : IClaimsRepository
 {
-    private static readonly List<Claim> Claims =
-    [
-        new() { Id = 1, ClaimNumber = "CLM-9001", PolicyNumber = "AUTO-1001", Status = "Open", Amount = 4200m, LossDate = new DateOnly(2026, 8, 12) },
-        new() { Id = 2, ClaimNumber = "CLM-9002", PolicyNumber = "HOME-4004", Status = "Investigating", Amount = 12750m, LossDate = new DateOnly(2026, 8, 28) },
-        new() { Id = 3, ClaimNumber = "CLM-9003", PolicyNumber = "AUTO-3003", Status = "Closed", Amount = 1800m, LossDate = new DateOnly(2026, 7, 14) },
-        new() { Id = 4, ClaimNumber = "CLM-9004", PolicyNumber = "AUTO-5005", Status = "Open", Amount = 7350m, LossDate = new DateOnly(2026, 9, 2) }
-    ];
+    private IQueryable<ClaimEntity> Rows => db.Claims.Include(x => x.Policy);
+    public async Task<IReadOnlyList<Claim>> GetAllAsync() => (await Rows.AsNoTracking().OrderByDescending(x=>x.LossDate).ToListAsync()).Select(x=>x.ToModel()).ToList();
+    public async Task<Claim?> GetByIdAsync(int id) => (await Rows.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id))?.ToModel();
+    private async Task<PolicyEntity> ResolvePolicy(string number) =>
+        await db.Policies.SingleOrDefaultAsync(x=>x.PolicyNumber==number) ?? throw new DomainConflictException("Unknown policy number.");
 
-    public Task<IReadOnlyList<Claim>> GetAllAsync() => Task.FromResult<IReadOnlyList<Claim>>(Claims.OrderByDescending(c => c.LossDate).ToList());
-    public Task<Claim?> GetByIdAsync(int id) => Task.FromResult(Claims.FirstOrDefault(c => c.Id == id));
-
-    public Task<Claim> AddAsync(Claim claim)
+    public async Task<Claim> AddAsync(Claim claim)
     {
-        claim.Id = Claims.Count == 0 ? 1 : Claims.Max(c => c.Id) + 1;
-        claim.IsArchived = false;
-        claim.ArchivedAt = null;
-        claim.LastUpdatedAt = DateTimeOffset.UtcNow;
-        Claims.Add(claim);
-        return Task.FromResult(claim);
+        var policy=await ResolvePolicy(claim.PolicyNumber);
+        var row=new ClaimEntity { ClaimNumber=claim.ClaimNumber.Trim(), Policy=policy, Status=claim.Status, AmountCents=Money.ToCents(claim.Amount),
+            LossDate=claim.LossDate, LastUpdatedAt=DateTimeOffset.UtcNow };
+        db.Claims.Add(row); await db.SaveChangesAsync(); return row.ToModel();
     }
-
-    public Task<Claim?> UpdateAsync(int id, Claim claim)
+    public async Task<Claim?> UpdateAsync(int id, Claim claim)
     {
-        var existing = Claims.FirstOrDefault(c => c.Id == id);
-        if (existing is null) return Task.FromResult<Claim?>(null);
-        existing.PolicyNumber = claim.PolicyNumber;
-        existing.Status = claim.Status;
-        existing.Amount = claim.Amount;
-        existing.LossDate = claim.LossDate;
-        existing.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Claim?>(existing);
+        var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id); if(row is null)return null;
+        row.Policy=await ResolvePolicy(claim.PolicyNumber); row.Status=claim.Status; row.AmountCents=Money.ToCents(claim.Amount);
+        row.LossDate=claim.LossDate; row.LastUpdatedAt=DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(); return row.ToModel();
     }
-
-    public Task<Claim?> ArchiveAsync(int id)
+    public Task<Claim?> ArchiveAsync(int id)=>SetArchived(id,true);
+    public Task<Claim?> RestoreAsync(int id)=>SetArchived(id,false);
+    private async Task<Claim?> SetArchived(int id,bool archived)
     {
-        var claim = Claims.FirstOrDefault(c => c.Id == id);
-        if (claim is null) return Task.FromResult<Claim?>(null);
-        claim.IsArchived = true; claim.ArchivedAt = DateTimeOffset.UtcNow; claim.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Claim?>(claim);
-    }
-
-    public Task<Claim?> RestoreAsync(int id)
-    {
-        var claim = Claims.FirstOrDefault(c => c.Id == id);
-        if (claim is null) return Task.FromResult<Claim?>(null);
-        claim.IsArchived = false; claim.ArchivedAt = null; claim.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Claim?>(claim);
+        var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id);if(row is null)return null;
+        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveChangesAsync();}
+        return row.ToModel();
     }
 }

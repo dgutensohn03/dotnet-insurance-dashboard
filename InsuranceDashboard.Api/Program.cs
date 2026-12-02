@@ -1,15 +1,30 @@
+using InsuranceDashboard.Api.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using InsuranceDashboard.Api.Validation;
 using InsuranceDashboard.Api.Repositories;
 using InsuranceDashboard.Shared.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins("http://localhost:5198", "https://localhost:7198").AllowAnyHeader().AllowAnyMethod()));
+var connectionString = builder.Configuration.GetConnectionString("Insurance") ?? new SqliteConnectionStringBuilder { DataSource = Path.Combine(builder.Environment.ContentRootPath, "insureops.db"), ForeignKeys = true }.ToString();
+builder.Services.AddDbContext<InsuranceDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
 builder.Services.AddScoped<IClaimsRepository, ClaimsRepository>();
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+    await scope.ServiceProvider.GetRequiredService<InsuranceDbContext>().Database.MigrateAsync();
 app.UseCors();
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.Use(async (context,next) =>
+{
+    try { await next(context); }
+    catch (DomainConflictException error) when (!context.Response.HasStarted)
+    { await Results.Conflict(new { error = error.Message }).ExecuteAsync(context); }
+    catch (DbUpdateException error) when (!context.Response.HasStarted && error.InnerException is SqliteException { SqliteErrorCode: 19 })
+    { await Results.Conflict(new { error = "A record conflicts with a database constraint." }).ExecuteAsync(context); }
+});
+app.MapGet("/api/health", async (InsuranceDbContext db) => await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
 
 app.MapGet("/api/policies", async (IPolicyRepository repository) => Results.Ok(await repository.GetAllAsync()));
 app.MapGet("/api/policies/{id:int}", async (int id, IPolicyRepository repository) => { var item = await repository.GetByIdAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });

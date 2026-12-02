@@ -19,7 +19,7 @@ InsureOps brings policy, customer, claims, and portfolio data into one operation
 | Purpose | Connect policies, claims and customer workflows to portfolio analytics |
 | Scope | Independent fictional engineering prototype |
 | Client | Blazor WebAssembly, shared C# domain types |
-| Server | ASP.NET Core Minimal API, repository interfaces, in-memory storage |
+| Server | ASP.NET Core Minimal API, repository interfaces, SQLite relational storage |
 | Delivery | Static public demo and local HTTP/API mode |
 | Quality | xUnit tests before publication; Playwright checks after deployment |
 
@@ -93,7 +93,7 @@ The client depends on `IInsuranceDataService`, not a concrete transport. On GitH
 | POST | /api/customers/{id}/archive or restore | Recoverable customer lifecycle |
 | GET | /api/summary | Derived portfolio signals |
 
-The API uses integer identifiers and shared domain types. Missing records return 404; successful create operations return 201. Keep this unauthenticated in-memory API local.
+The API uses integer identifiers and shared domain types. Missing records return 404; successful create operations return 201. Keep this unauthenticated local API local.
 
 ## Metric definitions
 
@@ -181,7 +181,7 @@ See [quality review](docs/QUALITY_REVIEW.md) for browser regressions, correction
 
 ## Engineering tradeoffs
 
-This project deliberately keeps the persistence layer in-memory so the focus stays on application architecture and interaction design. A production implementation would typically add durable storage, authentication and authorization, stronger relationship constraints, telemetry, audit persistence, concurrency handling, DTO/entity separation, integration/E2E coverage, and domain-specific financial calculations.
+The browser demo deliberately remains session-only. The local API now stores normalized relational data in SQLite. A production implementation would typically add durable storage, authentication and authorization, stronger relationship constraints, telemetry, audit persistence, concurrency handling, DTO/entity separation, integration/E2E coverage, and domain-specific financial calculations.
 
 The loss-ratio-style metric is intentionally a portfolio demo signal rather than an actuarial calculation; a production implementation would align incurred losses and earned premium over the same reporting period.
 
@@ -194,4 +194,6 @@ The [companion portfolio case study](https://dgutensohn03.github.io/dg-portfolio
 Built as a fictional portfolio project. No real customer information is used, and the project is not affiliated with any actual insurer.
 
 ## Persistence roadmap
-The API now checks incoming claim, policy and customer writes at the server boundary. The proposed normalized database schema and migration strategy are documented in [persistence design](docs/PERSISTENCE_DESIGN.md). The current stores remain in memory; database durability has not yet been implemented.
+The API now checks incoming claim, policy and customer writes at the server boundary. The proposed normalized database schema and migration strategy are documented in [persistence design](docs/PERSISTENCE_DESIGN.md). The API now uses a migration-managed local SQLite database; the public demo remains in memory. The new persistence tests must pass before this implementation is treated as verified.
+
+Local API persistence uses `InsuranceDashboard.Api/insureops.db` by default (resolved from the API content root). Override `ConnectionStrings__Insurance` for a separate SQLite database. The initial migration creates the schema and seeds fictional records once. Never use real customer data in this unauthenticated prototype.

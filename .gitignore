@@ -6,3 +6,8 @@ obj/
 *.user
 *.suo
 .DS_Store
+
+# Local fictional API database
+*.db
+*.db-shm
+*.db-wal

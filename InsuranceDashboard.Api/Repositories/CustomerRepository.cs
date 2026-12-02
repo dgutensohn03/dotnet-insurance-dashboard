@@ -1,55 +1,45 @@
+using InsuranceDashboard.Api.Data;
 using InsuranceDashboard.Shared.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace InsuranceDashboard.Api.Repositories;
 
-public sealed class CustomerRepository : ICustomerRepository
+public sealed class CustomerRepository(InsuranceDbContext db) : ICustomerRepository
 {
-    private static readonly List<Customer> Customers =
-    [
-        new(1, "Avery Johnson", "avery@example.com", "CO", 1, 1500m),
-        new(2, "Morgan Lee", "morgan@example.com", "TX", 1, 2880m),
-        new(3, "Jordan Smith", "jordan@example.com", "AZ", 1, 2100m),
-        new(4, "Casey Brown", "casey@example.com", "CO", 1, 3720m),
-        new(5, "Riley Garcia", "riley@example.com", "NM", 1, 2376m),
-        new(6, "Taylor Wilson", "taylor@example.com", "CO", 1, 504m)
-    ];
-
-    public Task<IReadOnlyList<Customer>> GetAllAsync() => Task.FromResult<IReadOnlyList<Customer>>(Customers.OrderBy(c => c.Name).ToList());
-    public Task<Customer?> GetByIdAsync(int id) => Task.FromResult(Customers.FirstOrDefault(c => c.Id == id));
-
-    public Task<Customer> AddAsync(Customer customer)
+    private async Task<Customer> Populate(Customer row)
     {
-        customer.Id = Customers.Count == 0 ? 1 : Customers.Max(c => c.Id) + 1;
-        customer.IsArchived = false;
-        customer.ArchivedAt = null;
-        customer.PolicyCount = 0;
-        customer.TotalPremium = 0m;
-        customer.LastUpdatedAt = DateTimeOffset.UtcNow;
-        Customers.Add(customer);
-        return Task.FromResult(customer);
+        var policies=await db.Policies.AsNoTracking().Where(x=>x.CustomerId==row.Id&&x.Active).Select(x=>x.PremiumCents).ToListAsync();
+        row.PolicyCount=policies.Count;row.TotalPremium=policies.Sum(x=>x/100m)*12m;return row;
     }
-
-    public Task<Customer?> UpdateAsync(int id, Customer customer)
+    public async Task<IReadOnlyList<Customer>> GetAllAsync()
     {
-        var existing = Customers.FirstOrDefault(c => c.Id == id);
-        if (existing is null) return Task.FromResult<Customer?>(null);
-        existing.Name = customer.Name; existing.Email = customer.Email; existing.State = customer.State; existing.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Customer?>(existing);
+        var rows=await db.Customers.AsNoTracking().OrderBy(x=>x.Name).ToListAsync();
+        var policies=await db.Policies.AsNoTracking().Where(x=>x.Active).ToListAsync();
+        var groups=policies.GroupBy(x=>x.CustomerId).ToDictionary(g=>g.Key,g=>(Count:g.Count(),Premium:g.Sum(x=>x.PremiumCents/100m)*12m));
+        foreach(var row in rows)if(groups.TryGetValue(row.Id,out var totals)){row.PolicyCount=totals.Count;row.TotalPremium=totals.Premium;}
+        return rows;
     }
-
-    public Task<Customer?> ArchiveAsync(int id)
+    public async Task<Customer?> GetByIdAsync(int id)
     {
-        var existing = Customers.FirstOrDefault(c => c.Id == id);
-        if (existing is null) return Task.FromResult<Customer?>(null);
-        existing.IsArchived = true; existing.ArchivedAt = DateTimeOffset.UtcNow; existing.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Customer?>(existing);
+        var row=await db.Customers.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id);return row is null?null:await Populate(row);
     }
-
-    public Task<Customer?> RestoreAsync(int id)
+    public async Task<Customer> AddAsync(Customer customer)
     {
-        var existing = Customers.FirstOrDefault(c => c.Id == id);
-        if (existing is null) return Task.FromResult<Customer?>(null);
-        existing.IsArchived = false; existing.ArchivedAt = null; existing.LastUpdatedAt = DateTimeOffset.UtcNow;
-        return Task.FromResult<Customer?>(existing);
+        var row=new Customer {Name=customer.Name.Trim(),Email=customer.Email.Trim(),State=customer.State.ToUpperInvariant(),LastUpdatedAt=DateTimeOffset.UtcNow};
+        db.Customers.Add(row);await db.SaveChangesAsync();return row;
+    }
+    public async Task<Customer?> UpdateAsync(int id,Customer customer)
+    {
+        var row=await db.Customers.FindAsync(id);if(row is null)return null;
+        row.Name=customer.Name.Trim();row.Email=customer.Email.Trim();row.State=customer.State.ToUpperInvariant();row.LastUpdatedAt=DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();return await Populate(row);
+    }
+    public Task<Customer?> ArchiveAsync(int id)=>SetArchived(id,true);
+    public Task<Customer?> RestoreAsync(int id)=>SetArchived(id,false);
+    private async Task<Customer?> SetArchived(int id,bool archived)
+    {
+        var row=await db.Customers.FindAsync(id);if(row is null)return null;
+        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveChangesAsync();}
+        return await Populate(row);
     }
 }

@@ -13,3 +13,6 @@ The current API has three static in-memory collections, separate from the browse
 ## Boundaries
 
 Keep browser Pages as an isolated session-only demo; it must not connect to a public database. Hosting, authentication, authorization, backup/restore, secrets management, and supported .NET runtime/dependency selection need separate decisions before public API deployment. The database provider and schema are planned, not implemented in this increment.
+
+## First implementation increment
+EF Core SQLite 8.0.34 replaces the API's static lists. The initial migration creates normalized tables, unique numbers, restrictive foreign keys, exact integer-cent amounts and fixed fictional seed rows. Customer totals derive from active policies; renaming customers preserves policy relationships. The existing wire contract maps legacy names to existing uniquely named active customers only for reassignment. The default database is a local file. Tests exercise migration/reopening, exact money, duplicate claims, unknown policies and archive/restore. Migration snapshot/tooling, audit events, optimistic concurrency, HTTP integration, and framework lifecycle upgrade remain outstanding. The existing browser demo remains session-only. Local startup migration is not a production rollout strategy.
