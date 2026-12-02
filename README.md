@@ -6,6 +6,23 @@ A production-inspired insurance operations dashboard built with **Blazor WebAsse
 
 InsureOps brings policy, customer, claims, and portfolio data into one operations workspace. The project is intentionally fictional and unbranded; it is designed to demonstrate full-stack architecture, domain-aware UX decisions, maintainable component boundaries, testing, and delivery practices rather than imitate any real insurer.
 
+[Engineering case study](https://dgutensohn03.github.io/dg-portfolio/insurance-operations/) · [Technical deep dive](https://dgutensohn03.github.io/dg-portfolio/insurance-operations/technical-deep-dive/) · [Portfolio](https://dgutensohn03.github.io/dg-portfolio/) · [Build and browser checks](https://github.com/dgutensohn03/dotnet-insurance-dashboard/actions)
+
+## Contents
+
+[Capabilities](#what-this-project-demonstrates) · [Product areas](#product-areas) · [Architecture](#architecture) · [API](#api-reference) · [Lifecycle](#domain-decision-archive-instead-of-delete) · [Testing](#testing-and-delivery) · [Setup](#run-locally) · [Tradeoffs](#engineering-tradeoffs)
+
+## Project at a glance
+
+| Area | Implementation |
+| --- | --- |
+| Purpose | Connect policies, claims and customer workflows to portfolio analytics |
+| Scope | Independent fictional engineering prototype |
+| Client | Blazor WebAssembly, shared C# domain types |
+| Server | ASP.NET Core Minimal API, repository interfaces, in-memory storage |
+| Delivery | Static public demo and local HTTP/API mode |
+| Quality | xUnit tests before publication; Playwright checks after deployment |
+
 ## What this project demonstrates
 
 - Blazor WebAssembly component architecture and state management
@@ -60,6 +77,32 @@ Demo mode   HTTP client
 ```
 
 The client depends on `IInsuranceDataService`, not a concrete transport. On GitHub Pages, `DemoInsuranceDataService` provides deterministic fictional data in-browser. In full-stack local development, `ApiInsuranceDataService` calls the ASP.NET Core API. This keeps hosting constraints from leaking into the UI layer.
+
+## API reference
+
+| Method | Endpoint | Responsibility |
+| --- | --- | --- |
+| GET | /api/health | API readiness signal |
+| GET | /api/policies | List policies |
+| GET, PUT | /api/policies/{id} | Inspect or update policy |
+| GET, POST | /api/claims | List or create claim |
+| GET, PUT | /api/claims/{id} | Inspect or update claim |
+| POST | /api/claims/{id}/archive or restore | Recoverable claim lifecycle |
+| GET, POST | /api/customers | List or create customer |
+| GET, PUT | /api/customers/{id} | Inspect or update customer |
+| POST | /api/customers/{id}/archive or restore | Recoverable customer lifecycle |
+| GET | /api/summary | Derived portfolio signals |
+
+The API uses integer identifiers and shared domain types. Missing records return 404; successful create operations return 201. Keep this unauthenticated in-memory API local.
+
+## Metric definitions
+
+- Annualized active premium: sum of active policy monthly premiums multiplied by 12.
+- Active claim count: non-archived claims in Open or Investigating status.
+- Outstanding exposure: sum of amounts for non-archived claims not Closed.
+- Loss-ratio signal: non-archived claim amounts divided by annualized active premium (zero when premium is zero). Not an actuarial or earned-premium measure.
+
+See [architecture and lifecycle notes](docs/ARCHITECTURE.md).
 
 ## Domain decision: archive instead of delete
 
@@ -140,7 +183,7 @@ The loss-ratio-style metric is intentionally a portfolio demo signal rather than
 
 ## Case study
 
-The companion portfolio case study walks through the same application from user interaction to Blazor state, service boundaries, HTTP, ASP.NET Core, dependency injection, repositories, testing, deployment, and production tradeoffs.
+The [companion portfolio case study](https://dgutensohn03.github.io/dg-portfolio/insurance-operations/) walks through the same application from user interaction to Blazor state, service boundaries, HTTP, ASP.NET Core, dependency injection, repositories, testing, deployment, and production tradeoffs.
 
 ---
 
