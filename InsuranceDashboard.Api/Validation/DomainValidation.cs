@@ -22,8 +22,8 @@ public static class DomainValidation
     public static Dictionary<string, string[]> Policy(Policy value)
     {
         var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(value.CustomerName))
-            errors[nameof(value.CustomerName)] = ["Customer is required."];
+        if (value.CustomerId <= 0)
+            errors[nameof(value.CustomerId)] = ["Select a customer."];
         if (value.Type is not ("Auto" or "Home" or "Renters" or "Umbrella"))
             errors[nameof(value.Type)] = ["Choose a supported coverage type."];
         if (value.Premium < 0m)

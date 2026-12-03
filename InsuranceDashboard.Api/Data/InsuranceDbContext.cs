@@ -78,7 +78,7 @@ public sealed class PolicyEntity
     public long PremiumCents { get; set; }
     public bool Active { get; set; }
     public DateOnly EffectiveDate { get; set; }
-    public Policy ToModel() => new(Id, PolicyNumber, Customer.Name, Type, PremiumCents / 100m, Active, EffectiveDate) { Revision = Revision };
+    public Policy ToModel() => new(Id, PolicyNumber, Customer.Name, Type, PremiumCents / 100m, Active, EffectiveDate) { CustomerId = CustomerId, Revision = Revision };
 }
 
 public sealed class ClaimEntity

@@ -38,7 +38,7 @@ public class DomainValidationTests
     public void RejectsInvalidPolicy()
     {
         var errors = DomainValidation.Policy(new Policy(1, "P-1", "", "Unknown", -1m, true, default));
-        Assert.Contains(nameof(Policy.CustomerName), errors.Keys);
+        Assert.Contains(nameof(Policy.CustomerId), errors.Keys);
         Assert.Contains(nameof(Policy.Type), errors.Keys);
         Assert.Contains(nameof(Policy.Premium), errors.Keys);
         Assert.Contains(nameof(Policy.EffectiveDate), errors.Keys);

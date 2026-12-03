@@ -125,3 +125,23 @@ test('reduced-motion preference disables decorative motion', async ({ page }) =>
   const seconds = duration.split(',').map(s => s.trim()).map(s => parseFloat(s) / (s.endsWith('ms') ? 1000 : 1));
   expect(seconds.every(s => Number.isFinite(s) && s >= 0 && s <= 0.001)).toBeTruthy();
 });
+
+test('policy reassignment uses customer identity and updates activity history', async ({ page }) => {
+  await page.goto('policies'); await ready(page);
+  await page.getByLabel('Search policies').fill('POL-48392');
+  await page.getByRole('row').filter({ hasText: 'POL-48392' }).click();
+  await page.getByRole('button', { name: 'Edit policy' }).click();
+  const dialog = page.getByRole('dialog', { name: /Edit POL-48392/i });
+  const customer = dialog.getByLabel('Customer', { exact: true });
+  await expect(customer).toHaveValue('1');
+  const option = customer.locator('option[value="2"]');
+  const name = (await option.textContent()).split(' · ')[0].trim();
+  await customer.selectOption('2');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  const details = page.getByLabel('Policy details');
+  await expect(details).toContainText(name);
+  await expect(details.getByRole('region', { name: 'Record activity' })).toContainText('Update');
+  await page.reload();
+  await page.getByLabel('Search policies').fill('POL-48392');
+  await expect(page.getByRole('row').filter({ hasText: 'POL-48392' })).toContainText('Jennifer Hart');
+});

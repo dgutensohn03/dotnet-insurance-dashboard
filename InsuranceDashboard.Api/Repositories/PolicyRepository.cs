@@ -13,12 +13,14 @@ public sealed class PolicyRepository(InsuranceDbContext db) : IPolicyRepository
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id);if(row is null)return null;
         RecordRevision.Require(policy.Revision,row.Revision);
-        // Keep the legacy wire contract while avoiding silent ambiguity on reassignment.
-        if(row.Customer.Name!=policy.CustomerName)
+        if(policy.CustomerId<=0)throw new DomainConflictException("A customer ID is required.");
+        // Existing archived relationships remain readable/editable; new assignments require an active customer.
+        if(row.CustomerId!=policy.CustomerId)
         {
-            var matches=await db.Customers.Where(x=>x.Name==policy.CustomerName&&!x.IsArchived).Take(2).ToListAsync();
-            if(matches.Count!=1)throw new DomainConflictException("Select an existing, uniquely named active customer.");
-            row.Customer=matches[0];
+            var customer=await db.Customers.SingleOrDefaultAsync(x=>x.Id==policy.CustomerId&&!x.IsArchived);
+            if(customer is null)throw new DomainConflictException("Select an existing active customer.");
+            row.Customer=customer;
+            row.CustomerId=customer.Id;
         }
         row.Type=policy.Type;row.PremiumCents=Money.ToCents(policy.Premium);row.Active=policy.Active;row.EffectiveDate=policy.EffectiveDate;
         await db.SaveAuditedAsync(row,"Policy","Update");return row.ToModel();

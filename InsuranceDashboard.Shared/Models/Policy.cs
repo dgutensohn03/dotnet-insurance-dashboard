@@ -9,5 +9,7 @@ public record Policy(
     bool Active,
     DateOnly EffectiveDate)
 {
+    // CustomerName is display-only; CustomerId is the relationship key.
+    public int CustomerId { get; init; }
     public long Revision { get; init; } = 1;
 }

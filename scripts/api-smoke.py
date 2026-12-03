@@ -66,3 +66,21 @@ assert "Premium" in entry["changedFields"]
 assert [event["action"] for event in request("/api/history/Claim/1", no_store=True)["entries"]] == ["Restore", "Archive"]
 assert [event["action"] for event in request("/api/history/Customer/1", no_store=True)["entries"]] == ["Restore", "Archive"]
 print("HTTP lifecycle, stale edits, scoped record history and cache/privacy checks passed")
+
+# Stable customer identity: reject missing/unknown IDs, ignore untrusted display names,
+# and disallow new assignments to archived customers.
+assert updated["customerId"] > 0
+request(policy_path, "PUT", {**updated, "customerId": 0}, expect=400)
+request(policy_path, "PUT", {**updated, "customerId": 999999}, expect=409)
+target = next(c for c in request("/api/customers") if c["id"] != updated["customerId"] and not c["isArchived"])
+target_path = "/api/customers/" + str(target["id"])
+archived_target = request(target_path + "/archive?revision=" + str(target["revision"]), "POST")
+request(policy_path, "PUT", {**updated, "customerId": target["id"]}, expect=409)
+request(target_path + "/restore?revision=" + str(archived_target["revision"]), "POST")
+reassigned = request(policy_path, "PUT", {**updated, "customerId": target["id"], "customerName": "Untrusted display name"})
+assert reassigned["customerId"] == target["id"]
+assert reassigned["customerName"] == target["name"]
+assert reassigned["revision"] == updated["revision"] + 1
+assert "CustomerId" in request(policy_history_path, no_store=True)["entries"][0]["changedFields"]
+assert request(policy_path)["customerId"] == target["id"]
+print("Stable customer relationship HTTP checks passed")
