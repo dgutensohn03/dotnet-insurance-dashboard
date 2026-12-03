@@ -7,4 +7,7 @@ public record Policy(
     string Type,
     decimal Premium,
     bool Active,
-    DateOnly EffectiveDate);
+    DateOnly EffectiveDate)
+{
+    public long Revision { get; init; } = 1;
+}

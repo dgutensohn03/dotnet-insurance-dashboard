@@ -22,6 +22,7 @@ public sealed class ClaimsRepository(InsuranceDbContext db) : IClaimsRepository
     public async Task<Claim?> UpdateAsync(int id, Claim claim)
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id); if(row is null)return null;
+        RecordRevision.Require(claim.Revision,row.Revision);
         row.Policy=await ResolvePolicy(claim.PolicyNumber); row.Status=claim.Status; row.AmountCents=Money.ToCents(claim.Amount);
         row.LossDate=claim.LossDate; row.LastUpdatedAt=DateTimeOffset.UtcNow;
         await db.SaveAuditedAsync(row,"Claim","Update"); return row.ToModel();

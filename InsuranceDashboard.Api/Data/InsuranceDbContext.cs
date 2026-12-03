@@ -23,14 +23,14 @@ public sealed class InsuranceDbContext(DbContextOptions<InsuranceDbContext> opti
             .Select(p => p.Metadata.Name)
             .Where(n => n != "Id" && n != "Revision")
             .OrderBy(n => n, StringComparer.Ordinal));
-        var revision = entry.Property<long>("Revision");
-        revision.CurrentValue = isNew ? 1L : checked(revision.OriginalValue + 1L);
+        var revision = entry.Property("Revision");
+        revision.CurrentValue = isNew ? 1L : checked((long)revision.OriginalValue! + 1L);
         await using var transaction = await Database.BeginTransactionAsync();
         await SaveChangesAsync();
         AuditEvents.Add(new AuditEvent
         {
-            EntityType = entityType, EntityId = entry.Property<int>("Id").CurrentValue,
-            Revision = revision.CurrentValue, Action = action, ChangedFields = changed,
+            EntityType = entityType, EntityId = (int)entry.Property("Id").CurrentValue!,
+            Revision = (long)revision.CurrentValue!, Action = action, ChangedFields = changed,
             OccurredAt = DateTimeOffset.UtcNow
         });
         await SaveChangesAsync();
@@ -70,6 +70,7 @@ public sealed class InsuranceDbContext(DbContextOptions<InsuranceDbContext> opti
 public sealed class PolicyEntity
 {
     public int Id { get; set; }
+    public long Revision { get; set; } = 1;
     public string PolicyNumber { get; set; } = "";
     public int CustomerId { get; set; }
     public Customer Customer { get; set; } = null!;
@@ -77,12 +78,13 @@ public sealed class PolicyEntity
     public long PremiumCents { get; set; }
     public bool Active { get; set; }
     public DateOnly EffectiveDate { get; set; }
-    public Policy ToModel() => new(Id, PolicyNumber, Customer.Name, Type, PremiumCents / 100m, Active, EffectiveDate);
+    public Policy ToModel() => new(Id, PolicyNumber, Customer.Name, Type, PremiumCents / 100m, Active, EffectiveDate) { Revision = Revision };
 }
 
 public sealed class ClaimEntity
 {
     public int Id { get; set; }
+    public long Revision { get; set; } = 1;
     public string ClaimNumber { get; set; } = "";
     public int PolicyId { get; set; }
     public PolicyEntity Policy { get; set; } = null!;
@@ -93,7 +95,7 @@ public sealed class ClaimEntity
     public DateTimeOffset? ArchivedAt { get; set; }
     public DateTimeOffset LastUpdatedAt { get; set; }
     public Claim ToModel() => new() { Id=Id, ClaimNumber=ClaimNumber, PolicyNumber=Policy.PolicyNumber, Status=Status,
-        Amount=AmountCents/100m, LossDate=LossDate, IsArchived=IsArchived, ArchivedAt=ArchivedAt, LastUpdatedAt=LastUpdatedAt };
+        Amount=AmountCents/100m, LossDate=LossDate, IsArchived=IsArchived, ArchivedAt=ArchivedAt, LastUpdatedAt=LastUpdatedAt, Revision=Revision };
 }
 
 public sealed class AuditEvent
@@ -108,6 +110,15 @@ public sealed class AuditEvent
 }
 
 public sealed class DomainConflictException(string message) : Exception(message);
+
+public static class RecordRevision
+{
+    public static void Require(long expected, long actual)
+    {
+        if (expected < 1 || expected != actual)
+            throw new DomainConflictException("The record has changed since it was opened. Reload the latest record before editing again.");
+    }
+}
 
 public static class Money
 {

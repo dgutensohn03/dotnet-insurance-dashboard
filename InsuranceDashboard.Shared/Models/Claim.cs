@@ -5,6 +5,7 @@ namespace InsuranceDashboard.Shared.Models;
 public class Claim
 {
     public int Id { get; set; }
+    public long Revision { get; set; } = 1;
 
     [Required]
     [StringLength(20, MinimumLength = 3)]

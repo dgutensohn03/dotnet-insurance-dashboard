@@ -31,6 +31,7 @@ public sealed class CustomerRepository(InsuranceDbContext db) : ICustomerReposit
     public async Task<Customer?> UpdateAsync(int id,Customer customer)
     {
         var row=await db.Customers.FindAsync(id);if(row is null)return null;
+        RecordRevision.Require(customer.Revision,row.Revision);
         row.Name=customer.Name.Trim();row.Email=customer.Email.Trim();row.State=customer.State.ToUpperInvariant();row.LastUpdatedAt=DateTimeOffset.UtcNow;
         await db.SaveAuditedAsync(row,"Customer","Update");return await Populate(row);
     }

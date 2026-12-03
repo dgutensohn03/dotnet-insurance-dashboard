@@ -12,6 +12,7 @@ public class Customer
     }
 
     public int Id { get; set; }
+    public long Revision { get; set; } = 1;
 
     [Required, StringLength(80, MinimumLength = 2)]
     public string Name { get; set; } = string.Empty;

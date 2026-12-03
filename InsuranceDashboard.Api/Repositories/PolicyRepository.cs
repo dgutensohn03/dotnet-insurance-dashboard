@@ -12,6 +12,7 @@ public sealed class PolicyRepository(InsuranceDbContext db) : IPolicyRepository
     public async Task<Policy?> UpdateAsync(int id,Policy policy)
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id);if(row is null)return null;
+        RecordRevision.Require(policy.Revision,row.Revision);
         // Keep the legacy wire contract while avoiding silent ambiguity on reassignment.
         if(row.Customer.Name!=policy.CustomerName)
         {
