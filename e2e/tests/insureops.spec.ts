@@ -126,13 +126,19 @@ test('reduced-motion preference disables decorative motion', async ({ page }) =>
   expect(seconds.every(s => Number.isFinite(s) && s >= 0 && s <= 0.001)).toBeTruthy();
 });
 
-test('policy reassignment uses customer identity and updates activity history', async ({ page }) => {
+test('policy reassignment uses customer identity and updates activity history', async ({ page }, testInfo) => {
   await page.goto('policies'); await ready(page);
   await page.getByLabel('Search policies').fill('POL-48392');
-  await page.getByRole('row').filter({ hasText: 'POL-48392' }).click();
+  const opener = page.getByRole('button', { name: 'View policy POL-48392', exact: true });
+  await opener.focus();
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  const initialHistory = page.getByLabel('Policy details').getByRole('region', { name: 'Record activity' });
+  await expect(initialHistory).toContainText('No recorded activity yet.');
+  await expect(initialHistory).toContainText('Demo session only');
   await page.getByRole('button', { name: 'Edit policy' }).click();
   const dialog = page.getByRole('dialog', { name: /Edit POL-48392/i });
-  const customer = dialog.getByLabel('Customer', { exact: true });
+  const customer = dialog.getByRole('combobox', { name: 'Customer', exact: true });
   await expect(customer).toHaveValue('1');
   const option = customer.locator('option[value="2"]');
   const name = (await option.textContent()).split(' · ')[0].trim();
@@ -140,8 +146,32 @@ test('policy reassignment uses customer identity and updates activity history', 
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   const details = page.getByLabel('Policy details');
   await expect(details).toContainText(name);
-  await expect(details.getByRole('region', { name: 'Record activity' })).toContainText('Update');
+  const activity = details.getByRole('region', { name: 'Record activity' });
+  await expect(activity.getByRole('listitem')).toHaveCount(1);
+  await expect(activity.getByRole('listitem')).toContainText('Update');
+  await expect(activity.getByRole('listitem')).toContainText('Revision 2');
+  await activity.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('policy-activity-history.png'), fullPage: true });
   await page.reload();
   await page.getByLabel('Search policies').fill('POL-48392');
   await expect(page.getByRole('row').filter({ hasText: 'POL-48392' })).toContainText('Jennifer Hart');
+  await page.getByRole('button', { name: 'View policy POL-48392', exact: true }).click();
+  await expect(page.getByLabel('Policy details').getByRole('region', { name: 'Record activity' })).toContainText('No recorded activity yet.');
+});
+
+test('claim and customer details can be opened with keyboard controls', async ({ page }) => {
+  await page.goto('claims'); await ready(page);
+  const claim = page.getByRole('button', { name: 'View claim CLM-10482', exact: true });
+  await claim.focus();
+  await expect(claim).toBeFocused();
+  await claim.press('Enter');
+  await expect(page.getByLabel('Claim details')).toBeVisible();
+  await page.goto('customers'); await ready(page);
+  await page.getByLabel('Search customers').fill('jennifer.hart@example.com');
+  const customer = page.getByRole('button', { name: /View customer Jennifer Hart/ });
+  await customer.focus();
+  await expect(customer).toBeFocused();
+  await customer.press('Enter');
+  await expect(page.getByLabel('Customer details')).toContainText('Jennifer Hart');
+  await expect(page.getByLabel('Customer details').getByRole('region', { name: 'Record activity' })).toContainText('No recorded activity yet.');
 });

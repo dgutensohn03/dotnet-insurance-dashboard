@@ -1,9 +1,8 @@
 name: Browser QA
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
+  # Deployment already runs this suite after Pages publication.
+  # A separate push/PR trigger can race against an older hosted build.
   workflow_dispatch:
 
 permissions:
