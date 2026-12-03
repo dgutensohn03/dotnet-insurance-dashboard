@@ -172,6 +172,6 @@ test('claim and customer details can be opened with keyboard controls', async ({
   await customer.focus();
   await expect(customer).toBeFocused();
   await customer.press('Enter');
-  await expect(page.getByLabel('Customer details')).toContainText('Jennifer Hart');
-  await expect(page.getByLabel('Customer details').getByRole('region', { name: 'Record activity' })).toContainText('No recorded activity yet.');
+  await expect(page.getByRole('complementary', { name: 'Customer details', exact: true })).toContainText('Jennifer Hart');
+  await expect(page.getByRole('complementary', { name: 'Customer details', exact: true }).getByRole('region', { name: 'Record activity' })).toContainText('No recorded activity yet.');
 });
