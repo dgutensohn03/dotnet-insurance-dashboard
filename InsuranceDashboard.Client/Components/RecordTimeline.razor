@@ -1,0 +1,49 @@
+@inject IInsuranceDataService DataService
+<section class="record-timeline" aria-label="Record activity">
+    <h3>Activity history</h3>
+    <p class="timeline-note">Record revision @Revision · latest 30 events</p>
+    @if(loading){<p role="status">Loading activity…</p>}
+    else if(failed){<p role="alert">Activity history unavailable.</p><button type="button" class="button-secondary" @onclick="LoadAsync">Retry history</button>}
+    else if(history is not null)
+    {
+        <p class="timeline-note">@(history.IsSessionOnly ? "Demo session only · resets on reload. Update entries summarize the edited record." : "Recorded database activity · field names only; no user attribution.")</p>
+        @if(history.Entries.Count==0){<p>No recorded activity yet.</p>}
+        else
+        {
+            <ol class="timeline-events">
+                @foreach(var item in history.Entries)
+                {
+                    <li @key="item.Revision">
+                        <div class="timeline-event-heading"><strong>@item.Action</strong><span>Revision @item.Revision</span></div>
+                        <time datetime="@item.OccurredAt.ToString("O")">@item.OccurredAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time>
+                        @if(!string.IsNullOrWhiteSpace(item.ChangedFields)){<p>@item.ChangedFields.Replace(",", ", ")</p>}
+                    </li>
+                }
+            </ol>
+        }
+    }
+</section>
+@code{
+    [Parameter, EditorRequired] public string EntityType {get;set;}="";
+    [Parameter] public int RecordId {get;set;}
+    [Parameter] public long Revision {get;set;}
+    private RecordHistory? history;
+    private bool loading,failed;
+    private long request;
+    private (string Type,int Id,long Revision)? loaded;
+    protected override Task OnParametersSetAsync()
+    {
+        var next=(EntityType,RecordId,Revision);
+        if(loaded==next)return Task.CompletedTask;
+        loaded=next;
+        return LoadAsync();
+    }
+    private async Task LoadAsync()
+    {
+        var current=++request;
+        loading=true;failed=false;history=null;
+        try{var result=await DataService.GetHistoryAsync(EntityType,RecordId);if(current==request)history=result;}
+        catch(Exception){if(current==request)failed=true;}
+        finally{if(current==request)loading=false;}
+    }
+}

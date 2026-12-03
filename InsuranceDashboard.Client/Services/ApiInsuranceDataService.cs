@@ -19,6 +19,10 @@ public sealed class ApiInsuranceDataService(HttpClient httpClient, IConfiguratio
     public async Task<DashboardSummary> GetSummaryAsync() =>
         await httpClient.GetFromJsonAsync<DashboardSummary>($"{_apiBaseUrl}/api/summary") ?? new(0, 0, 0, 0, 0);
 
+    public async Task<RecordHistory> GetHistoryAsync(string entityType,int id) =>
+        await httpClient.GetFromJsonAsync<RecordHistory>($"{_apiBaseUrl}/api/history/{Uri.EscapeDataString(entityType)}/{id}")
+        ?? throw new InvalidOperationException("API did not return record history.");
+
     public async Task<Claim> AddClaimAsync(Claim claim)
     {
         var response = await httpClient.PostAsJsonAsync($"{_apiBaseUrl}/api/claims", claim);

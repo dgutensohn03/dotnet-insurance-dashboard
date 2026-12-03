@@ -1,0 +1,8 @@
+.record-timeline{border-top:1px solid #8392a640;margin-top:1.25rem;padding-top:1rem;min-width:0;overflow-wrap:anywhere}
+.record-timeline h3{font-size:1rem;margin:0 0 .35rem}
+.timeline-note,.timeline-events time{font-size:.78rem;opacity:.8}
+.timeline-events{list-style:none;margin:1rem 0;padding:0 0 0 .85rem;border-left:2px solid #8392a660}
+.timeline-events li{padding:0 0 .9rem;position:relative}
+.timeline-events li::before{content:"";position:absolute;left:-1.14rem;top:.35rem;width:.48rem;height:.48rem;border-radius:50%;background:#3b82f6}
+.timeline-event-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem;font-size:.84rem}
+.timeline-events p{font-size:.8rem;margin:.25rem 0 0}

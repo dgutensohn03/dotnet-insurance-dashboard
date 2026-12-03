@@ -8,6 +8,7 @@ public interface IInsuranceDataService
     Task<IReadOnlyList<Claim>> GetClaimsAsync();
     Task<IReadOnlyList<Customer>> GetCustomersAsync();
     Task<DashboardSummary> GetSummaryAsync();
+    Task<RecordHistory> GetHistoryAsync(string entityType,int id);
     Task<Claim> AddClaimAsync(Claim claim);
     Task<Claim> UpdateClaimAsync(Claim claim);
     Task<Claim> ArchiveClaimAsync(int id,long revision);

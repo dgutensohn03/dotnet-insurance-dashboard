@@ -46,6 +46,24 @@ app.MapPut("/api/customers/{id:int}", async (int id, Customer customer, ICustome
 app.MapPost("/api/customers/{id:int}/archive", async (int id, long revision, ICustomerRepository repository) => { var item = await repository.ArchiveAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
 app.MapPost("/api/customers/{id:int}/restore", async (int id, long revision, ICustomerRepository repository) => { var item = await repository.RestoreAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
 
+app.MapGet("/api/history/{entityType}/{id:int}", async (string entityType,int id,InsuranceDbContext db,HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var exists = entityType switch
+    {
+        "Claim" => await db.Claims.AnyAsync(x=>x.Id==id),
+        "Customer" => await db.Customers.AnyAsync(x=>x.Id==id),
+        "Policy" => await db.Policies.AnyAsync(x=>x.Id==id),
+        _ => false
+    };
+    if (!exists) return Results.NotFound();
+    var entries = await db.AuditEvents.AsNoTracking()
+        .Where(x=>x.EntityType==entityType && x.EntityId==id)
+        .OrderByDescending(x=>x.Revision).Take(30)
+        .Select(x=>new RecordHistoryEntry(x.Revision,x.Action,x.ChangedFields,x.OccurredAt)).ToListAsync();
+    return Results.Ok(new RecordHistory(false,entries));
+});
+
 app.MapGet("/api/summary", async (IPolicyRepository policyRepository, IClaimsRepository claimsRepository) =>
 {
     var policies = await policyRepository.GetAllAsync(); var claims = (await claimsRepository.GetAllAsync()).Where(c => !c.IsArchived).ToList();

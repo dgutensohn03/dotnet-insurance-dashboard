@@ -34,4 +34,12 @@ for collection in ("claims", "customers"):
     assert not restored["isArchived"] and restored["revision"] == revision + 2
     request(path, "PUT", original, expect=409)
     assert request(path)["revision"] == restored["revision"]
-print("HTTP lifecycle and stale edit checks passed")
+    history = request("/api/history/" + ("Claim" if collection == "claims" else "Customer") + "/1")
+    assert history["isSessionOnly"] is False
+    assert [event["action"] for event in history["entries"]] == ["Restore", "Archive"]
+    assert [event["revision"] for event in history["entries"]] == [revision + 2, revision + 1]
+    assert all("occurredAt" in event and "changedFields" in event for event in history["entries"])
+request("/api/history/Unknown/1", expect=404)
+request("/api/history/Claim/999999", expect=404)
+assert request("/api/history/Policy/1")["entries"] == []
+print("HTTP lifecycle, stale edit and record history checks passed")
