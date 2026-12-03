@@ -73,7 +73,7 @@ Demo mode   HTTP client
           Repositories
                |
                v
-         Domain data
+         SQLite database
 ```
 
 The client depends on `IInsuranceDataService`, not a concrete transport. On GitHub Pages, `DemoInsuranceDataService` provides deterministic fictional data in-browser. In full-stack local development, `ApiInsuranceDataService` calls the ASP.NET Core API. This keeps hosting constraints from leaking into the UI layer.
@@ -91,6 +91,7 @@ The client depends on `IInsuranceDataService`, not a concrete transport. On GitH
 | GET, POST | /api/customers | List or create customer |
 | GET, PUT | /api/customers/{id} | Inspect or update customer |
 | POST | /api/customers/{id}/archive or restore | Recoverable customer lifecycle |
+| GET | /api/history/{entityType}/{id} | Latest 30 scoped record events (Claim, Customer, Policy) |
 | GET | /api/summary | Derived portfolio signals |
 
 The API uses integer identifiers and shared domain types. Missing records return 404; successful create operations return 201. Keep this unauthenticated local API local.
@@ -121,7 +122,7 @@ This is a small example of a larger engineering principle: **the domain should d
 - customer create/update/archive/restore behavior
 - claim archive/restore recovery
 
-The GitHub Actions workflow runs the test project before publishing the Blazor client. A failing test or compile error blocks deployment.
+The GitHub Actions workflow runs xUnit tests and exercises the actual HTTP API against a disposable migrated SQLite database before publishing the Blazor client. A failing test, smoke check or compile error blocks deployment. Separate browser checks exercise the hosted demo.
 
 ## Repository structure
 
@@ -169,10 +170,12 @@ The deployment workflow:
 ```text
 push to main
 → restore/build through dotnet test
+→ exercise local HTTP API against migrated SQLite
 → publish Blazor client
 → configure Pages base path
 → upload artifact
 → deploy
+→ hosted browser regression checks
 ```
 
 ## Engineering quality review
@@ -181,7 +184,7 @@ See [quality review](docs/QUALITY_REVIEW.md) for browser regressions, correction
 
 ## Engineering tradeoffs
 
-The browser demo deliberately remains session-only. The local API now stores normalized relational data in SQLite. A production implementation would typically add durable storage, authentication and authorization, stronger relationship constraints, telemetry, audit persistence, concurrency handling, DTO/entity separation, integration/E2E coverage, and domain-specific financial calculations.
+The browser demo deliberately remains session-only. The local API now stores normalized relational data in SQLite. A production implementation would require authentication and authorization, managed database hosting and backups, authenticated audit actors and retention controls, telemetry, stronger wire-level relationship contracts, broader integration/E2E coverage, and domain-specific financial calculations. Local SQLite persistence, transactional audit events and optimistic concurrency are already implemented; they are not evidence of production readiness.
 
 The loss-ratio-style metric is intentionally a portfolio demo signal rather than an actuarial calculation; a production implementation would align incurred losses and earned premium over the same reporting period.
 
@@ -193,14 +196,14 @@ The [companion portfolio case study](https://dgutensohn03.github.io/dg-portfolio
 
 Built as a fictional portfolio project. No real customer information is used, and the project is not affiliated with any actual insurer.
 
-## Persistence roadmap
-The API now checks incoming claim, policy and customer writes at the server boundary. The proposed normalized database schema and migration strategy are documented in [persistence design](docs/PERSISTENCE_DESIGN.md). The API now uses a migration-managed local SQLite database; the public demo remains in memory. The new persistence tests must pass before this implementation is treated as verified.
+## Persistence, revisions and audit history
 
-Local API persistence uses `InsuranceDashboard.Api/insureops.db` by default (resolved from the API content root). Override `ConnectionStrings__Insurance` for a separate SQLite database. The initial migration creates the schema and seeds fictional records once. Never use real customer data in this unauthenticated prototype.
+The local API uses a migration-managed SQLite database (`InsuranceDashboard.Api/insureops.db` by default, resolved from the API content root). Override `ConnectionStrings__Insurance` for an isolated database. The initial migration creates normalized relationships and fictional seed records; the second adds revisions and audit events.
 
-## Audit and concurrent writes
-A second local database migration adds audit events and row revisions. Each repository mutation commits with its audit event; archive/restore is idempotent. The API maps overlapping database-update conflicts to HTTP 409. Claim, customer and policy edit forms now carry the original revision and display a conflict message without discarding the draft. ID-only lifecycle requests and name-based policy reassignment still require further contract hardening. This increment requires CI verification. Audit rows omit personal field values and are not exposed by a public endpoint; authenticated actor attribution and tamper-resistant retention are not implemented. See [persistence design](docs/PERSISTENCE_DESIGN.md).
+Repository mutations commit the record and its audit event atomically. PUT requests carry the observed revision; claim/customer archive and restore requests require `?revision=<observed revision>`. Stale writes return HTTP 409, and repeating a lifecycle operation at the current revision does not create duplicate history. The UI preserves unsaved edits when conflicts occur.
 
-Archive and restore endpoints now require `?revision=<observed revision>` (claims and customers). Older clients must supply the revision returned by GET. A stale revision returns 409; repeating the action with the current revision does not create another audit event. CI also exercises the actual local API using a disposable SQLite database before Pages publication. These new changes require workflow verification.
+Record drawers include a shared activity timeline with loading, empty and retry states. The local read endpoint returns at most 30 events for an existing record, newest revision first, with no-store caching and only action, revision, timestamp and changed field names. The browser demo records current-session activity only; it does not fabricate history for seed rows.
 
-Record detail drawers now include a shared activity timeline. `GET /api/history/{entityType}/{id}` returns the newest 30 recorded events for `Claim`, `Customer` or `Policy`, excluding field values. The public demo records only current-session activity; no pre-existing history is fabricated. The local API returns persisted audit events. This read endpoint is for fictional local data only; authentication and authorization are not implemented. New tests and UI changes require CI verification.
+**Verification:** The [history increment's build and HTTP integration job](https://github.com/dgutensohn03/dotnet-insurance-dashboard/actions/runs/47216297109) passed unit tests and the migrated-database HTTP smoke check. The [separate browser QA workflow](https://github.com/dgutensohn03/dotnet-insurance-dashboard/actions/runs/47216296977) also passed. Additional policy-history, cache-header and response-field assertions are included in the next test increment; consult [Actions](https://github.com/dgutensohn03/dotnet-insurance-dashboard/actions) for its result.
+
+**Remaining boundaries:** Policy reassignment still uses a legacy name-based wire contract. Actor attribution, authorization and tamper-resistant audit retention are not implemented. Keep the unauthenticated API local and never use real customer data. See [persistence design](docs/PERSISTENCE_DESIGN.md) for implementation history.
