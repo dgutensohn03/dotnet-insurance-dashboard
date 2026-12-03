@@ -20,6 +20,6 @@ public sealed class PolicyRepository(InsuranceDbContext db) : IPolicyRepository
             row.Customer=matches[0];
         }
         row.Type=policy.Type;row.PremiumCents=Money.ToCents(policy.Premium);row.Active=policy.Active;row.EffectiveDate=policy.EffectiveDate;
-        await db.SaveChangesAsync();return row.ToModel();
+        await db.SaveAuditedAsync(row,"Policy","Update");return row.ToModel();
     }
 }

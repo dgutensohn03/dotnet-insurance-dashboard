@@ -17,21 +17,21 @@ public sealed class ClaimsRepository(InsuranceDbContext db) : IClaimsRepository
         var policy=await ResolvePolicy(claim.PolicyNumber);
         var row=new ClaimEntity { ClaimNumber=claim.ClaimNumber.Trim(), Policy=policy, Status=claim.Status, AmountCents=Money.ToCents(claim.Amount),
             LossDate=claim.LossDate, LastUpdatedAt=DateTimeOffset.UtcNow };
-        db.Claims.Add(row); await db.SaveChangesAsync(); return row.ToModel();
+        db.Claims.Add(row); await db.SaveAuditedAsync(row,"Claim","Create"); return row.ToModel();
     }
     public async Task<Claim?> UpdateAsync(int id, Claim claim)
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id); if(row is null)return null;
         row.Policy=await ResolvePolicy(claim.PolicyNumber); row.Status=claim.Status; row.AmountCents=Money.ToCents(claim.Amount);
         row.LossDate=claim.LossDate; row.LastUpdatedAt=DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(); return row.ToModel();
+        await db.SaveAuditedAsync(row,"Claim","Update"); return row.ToModel();
     }
     public Task<Claim?> ArchiveAsync(int id)=>SetArchived(id,true);
     public Task<Claim?> RestoreAsync(int id)=>SetArchived(id,false);
     private async Task<Claim?> SetArchived(int id,bool archived)
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id);if(row is null)return null;
-        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveChangesAsync();}
+        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveAuditedAsync(row,"Claim",archived?"Archive":"Restore");}
         return row.ToModel();
     }
 }

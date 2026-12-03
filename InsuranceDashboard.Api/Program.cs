@@ -21,6 +21,8 @@ app.Use(async (context,next) =>
     try { await next(context); }
     catch (DomainConflictException error) when (!context.Response.HasStarted)
     { await Results.Conflict(new { error = error.Message }).ExecuteAsync(context); }
+    catch (DbUpdateConcurrencyException) when (!context.Response.HasStarted)
+    { await Results.Conflict(new { error = "The record was changed concurrently. Reload and retry." }).ExecuteAsync(context); }
     catch (DbUpdateException error) when (!context.Response.HasStarted && error.InnerException is SqliteException { SqliteErrorCode: 19 })
     { await Results.Conflict(new { error = "A record conflicts with a database constraint." }).ExecuteAsync(context); }
 });

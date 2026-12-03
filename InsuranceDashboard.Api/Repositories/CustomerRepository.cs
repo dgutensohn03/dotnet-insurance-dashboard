@@ -26,20 +26,20 @@ public sealed class CustomerRepository(InsuranceDbContext db) : ICustomerReposit
     public async Task<Customer> AddAsync(Customer customer)
     {
         var row=new Customer {Name=customer.Name.Trim(),Email=customer.Email.Trim(),State=customer.State.ToUpperInvariant(),LastUpdatedAt=DateTimeOffset.UtcNow};
-        db.Customers.Add(row);await db.SaveChangesAsync();return row;
+        db.Customers.Add(row);await db.SaveAuditedAsync(row,"Customer","Create");return row;
     }
     public async Task<Customer?> UpdateAsync(int id,Customer customer)
     {
         var row=await db.Customers.FindAsync(id);if(row is null)return null;
         row.Name=customer.Name.Trim();row.Email=customer.Email.Trim();row.State=customer.State.ToUpperInvariant();row.LastUpdatedAt=DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync();return await Populate(row);
+        await db.SaveAuditedAsync(row,"Customer","Update");return await Populate(row);
     }
     public Task<Customer?> ArchiveAsync(int id)=>SetArchived(id,true);
     public Task<Customer?> RestoreAsync(int id)=>SetArchived(id,false);
     private async Task<Customer?> SetArchived(int id,bool archived)
     {
         var row=await db.Customers.FindAsync(id);if(row is null)return null;
-        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveChangesAsync();}
+        if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveAuditedAsync(row,"Customer",archived?"Archive":"Restore");}
         return await Populate(row);
     }
 }
