@@ -17,7 +17,7 @@ test('claim detail and create dialog preserve context, lock scroll, and restore 
   await page.goto('claims'); await ready(page);
   await page.getByText('CLM-10482', { exact: true }).click();
   await expect(page.getByLabel('Claim details')).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('claim-detail.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('claim-detail.png'), fullPage: false, animations: 'disabled' });
   const trigger = page.getByRole('button', { name: 'New claim' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Create claim' });
@@ -31,7 +31,7 @@ test('claim detail and create dialog preserve context, lock scroll, and restore 
     await page.mouse.wheel(0, 900);
   }
   await expect(page.locator('body')).toHaveCSS('top', topBefore);
-  await page.screenshot({ path: testInfo.outputPath('new-claim-modal.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('new-claim-modal.png'), fullPage: false, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.locator('body')).not.toHaveClass(/modal-open/);
@@ -81,7 +81,7 @@ test('customer create flow gives visible feedback', async ({ page }, testInfo) =
   await dialog.getByLabel('State').fill('CO');
   await dialog.getByRole('button', { name: 'Create customer' }).click();
   await expect(page.getByRole('status')).toContainText('Customer created');
-  await page.screenshot({ path: testInfo.outputPath('customer-success-feedback.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('customer-success-feedback.png'), fullPage: false, animations: 'disabled' });
 });
 
 test('claim archive and restore lifecycle is recoverable', async ({ page }, testInfo) => {
@@ -90,7 +90,7 @@ test('claim archive and restore lifecycle is recoverable', async ({ page }, test
   await page.getByRole('button', { name: /archive claim/i }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('archive-confirmation.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('archive-confirmation.png'), fullPage: false, animations: 'disabled' });
   await confirm.getByRole('button', { name: /archive claim/i }).click();
   await expect(page.getByRole('status')).toContainText('archived');
   await expect(page.getByLabel('Claim details')).toBeHidden();
@@ -108,14 +108,14 @@ test('mobile navigation stays in viewport and modal locks the document', async (
   const navBox = await nav.boundingBox(); const viewport = page.viewportSize();
   expect(navBox && viewport).toBeTruthy();
   if (navBox && viewport) expect(navBox.x + navBox.width).toBeLessThanOrEqual(viewport.width + 1);
-  await page.screenshot({ path: testInfo.outputPath('mobile-navigation.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mobile-navigation.png'), fullPage: false, animations: 'disabled' });
   await page.getByRole('button', { name: 'New claim' }).click();
   const dialog = page.getByRole('dialog', { name: 'Create claim' });
   await expect(dialog).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('position', 'fixed');
   const box = await dialog.boundingBox(); expect(box && viewport).toBeTruthy();
   if (box && viewport) { expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1); expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1); expect(Math.abs((box.y + box.height / 2) - viewport.height / 2)).toBeLessThan(50); }
-  await page.screenshot({ path: testInfo.outputPath('mobile-new-claim.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mobile-new-claim.png'), fullPage: false, animations: 'disabled' });
 });
 
 test('reduced-motion preference disables decorative motion', async ({ page }) => {
@@ -151,7 +151,7 @@ test('policy reassignment uses customer identity and updates activity history', 
   await expect(activity.getByRole('listitem')).toContainText('Update');
   await expect(activity.getByRole('listitem')).toContainText('Revision 2');
   await activity.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath('policy-activity-history.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('policy-activity-history.png'), fullPage: false, animations: 'disabled' });
   await page.reload();
   await page.getByLabel('Search policies').fill('POL-48392');
   await expect(page.getByRole('row').filter({ hasText: 'POL-48392' })).toContainText('Jennifer Hart');
