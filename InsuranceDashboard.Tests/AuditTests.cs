@@ -26,9 +26,9 @@ public sealed class AuditTests
             Assert.Equal(6,await db.Customers.CountAsync());
             var repository=new ClaimsRepository(db);
             var claim=await repository.AddAsync(new Claim{ClaimNumber="CLM-AUDIT",PolicyNumber="AUTO-1001",Amount=12.34m});
-            await repository.ArchiveAsync(claim.Id);
-            await repository.ArchiveAsync(claim.Id);
-            await repository.RestoreAsync(claim.Id);
+            var archived=(await repository.ArchiveAsync(claim.Id,claim.Revision))!;
+            await repository.ArchiveAsync(claim.Id,archived.Revision);
+            await repository.RestoreAsync(claim.Id,archived.Revision);
             var events=await db.AuditEvents.Where(x=>x.EntityType=="Claim"&&x.EntityId==claim.Id).OrderBy(x=>x.Revision).ToListAsync();
             Assert.Equal(new[]{"Create","Archive","Restore"},events.Select(x=>x.Action));
             Assert.Equal(new long[]{1,2,3},events.Select(x=>x.Revision));

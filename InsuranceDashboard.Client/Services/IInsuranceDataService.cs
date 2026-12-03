@@ -10,11 +10,11 @@ public interface IInsuranceDataService
     Task<DashboardSummary> GetSummaryAsync();
     Task<Claim> AddClaimAsync(Claim claim);
     Task<Claim> UpdateClaimAsync(Claim claim);
-    Task<Claim> ArchiveClaimAsync(int id);
-    Task<Claim> RestoreClaimAsync(int id);
+    Task<Claim> ArchiveClaimAsync(int id,long revision);
+    Task<Claim> RestoreClaimAsync(int id,long revision);
     Task<Policy> UpdatePolicyAsync(Policy policy);
     Task<Customer> AddCustomerAsync(Customer customer);
     Task<Customer> UpdateCustomerAsync(Customer customer);
-    Task<Customer> ArchiveCustomerAsync(int id);
-    Task<Customer> RestoreCustomerAsync(int id);
+    Task<Customer> ArchiveCustomerAsync(int id,long revision);
+    Task<Customer> RestoreCustomerAsync(int id,long revision);
 }

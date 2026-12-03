@@ -35,11 +35,12 @@ public sealed class CustomerRepository(InsuranceDbContext db) : ICustomerReposit
         row.Name=customer.Name.Trim();row.Email=customer.Email.Trim();row.State=customer.State.ToUpperInvariant();row.LastUpdatedAt=DateTimeOffset.UtcNow;
         await db.SaveAuditedAsync(row,"Customer","Update");return await Populate(row);
     }
-    public Task<Customer?> ArchiveAsync(int id)=>SetArchived(id,true);
-    public Task<Customer?> RestoreAsync(int id)=>SetArchived(id,false);
-    private async Task<Customer?> SetArchived(int id,bool archived)
+    public Task<Customer?> ArchiveAsync(int id,long revision)=>SetArchived(id,true,revision);
+    public Task<Customer?> RestoreAsync(int id,long revision)=>SetArchived(id,false,revision);
+    private async Task<Customer?> SetArchived(int id,bool archived,long revision)
     {
         var row=await db.Customers.FindAsync(id);if(row is null)return null;
+        RecordRevision.Require(revision,row.Revision);
         if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveAuditedAsync(row,"Customer",archived?"Archive":"Restore");}
         return await Populate(row);
     }

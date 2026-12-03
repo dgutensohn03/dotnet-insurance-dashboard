@@ -23,7 +23,7 @@ public class DemoInsuranceDataServiceTests
         var service = new DemoInsuranceDataService();
         var before = await service.GetSummaryAsync();
         var claim = (await service.GetClaimsAsync()).First(c => c.Status is "Open" or "Investigating");
-        await service.ArchiveClaimAsync(claim.Id);
+        await service.ArchiveClaimAsync(claim.Id,claim.Revision);
         var after = await service.GetSummaryAsync();
         Assert.True(before.ActivePolicies > 500);
         Assert.True(before.WrittenPremium > 0);
@@ -39,10 +39,10 @@ public class DemoInsuranceDataServiceTests
         Assert.True(created.Id > 0);
         created.Name = "Updated Customer";
         await service.UpdateCustomerAsync(created);
-        var archived = await service.ArchiveCustomerAsync(created.Id);
+        var archived = await service.ArchiveCustomerAsync(created.Id,created.Revision);
         Assert.True(archived.IsArchived);
         Assert.NotNull(archived.ArchivedAt);
-        var restored = await service.RestoreCustomerAsync(created.Id);
+        var restored = await service.RestoreCustomerAsync(created.Id,archived.Revision);
         Assert.False(restored.IsArchived);
         Assert.Null(restored.ArchivedAt);
         Assert.Contains(await service.GetCustomersAsync(), c => c.Id == created.Id && c.Name == "Updated Customer");
@@ -53,9 +53,9 @@ public class DemoInsuranceDataServiceTests
     {
         var service = new DemoInsuranceDataService();
         var claim = (await service.GetClaimsAsync()).Single(c => c.ClaimNumber == "CLM-10482");
-        await service.ArchiveClaimAsync(claim.Id);
+        await service.ArchiveClaimAsync(claim.Id,claim.Revision);
         Assert.True(claim.IsArchived);
-        await service.RestoreClaimAsync(claim.Id);
+        await service.RestoreClaimAsync(claim.Id,claim.Revision);
         Assert.False(claim.IsArchived);
     }
 }

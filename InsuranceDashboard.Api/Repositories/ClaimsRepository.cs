@@ -27,11 +27,12 @@ public sealed class ClaimsRepository(InsuranceDbContext db) : IClaimsRepository
         row.LossDate=claim.LossDate; row.LastUpdatedAt=DateTimeOffset.UtcNow;
         await db.SaveAuditedAsync(row,"Claim","Update"); return row.ToModel();
     }
-    public Task<Claim?> ArchiveAsync(int id)=>SetArchived(id,true);
-    public Task<Claim?> RestoreAsync(int id)=>SetArchived(id,false);
-    private async Task<Claim?> SetArchived(int id,bool archived)
+    public Task<Claim?> ArchiveAsync(int id,long revision)=>SetArchived(id,true,revision);
+    public Task<Claim?> RestoreAsync(int id,long revision)=>SetArchived(id,false,revision);
+    private async Task<Claim?> SetArchived(int id,bool archived,long revision)
     {
         var row=await Rows.SingleOrDefaultAsync(x=>x.Id==id);if(row is null)return null;
+        RecordRevision.Require(revision,row.Revision);
         if(row.IsArchived!=archived){row.IsArchived=archived;row.LastUpdatedAt=DateTimeOffset.UtcNow;row.ArchivedAt=archived?row.LastUpdatedAt:null;await db.SaveAuditedAsync(row,"Claim",archived?"Archive":"Restore");}
         return row.ToModel();
     }

@@ -26,6 +26,17 @@ jobs:
           dotnet-version: 8.0.x
       - name: Run unit tests
         run: dotnet test InsuranceDashboard.Tests/InsuranceDashboard.Tests.csproj -c Release --verbosity normal
+      - name: Exercise local HTTP API against migrated temporary database
+        shell: bash
+        run: |
+          export ASPNETCORE_URLS=http://127.0.0.1:5159
+          export ConnectionStrings__Insurance="Data Source=$RUNNER_TEMP/insureops-http.db;Foreign Keys=True"
+          dotnet run --project InsuranceDashboard.Api -c Release --no-build --no-launch-profile > "$RUNNER_TEMP/insureops-api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/insureops-api.log"' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5159/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:5159/api/health
+          python3 scripts/api-smoke.py
       - name: Publish Blazor client
         run: dotnet publish InsuranceDashboard.Client/InsuranceDashboard.Client.csproj -c Release -o release
       - name: Configure GitHub Pages base path

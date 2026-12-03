@@ -33,8 +33,8 @@ public sealed class ApiInsuranceDataService(HttpClient httpClient, IConfiguratio
         return await response.Content.ReadFromJsonAsync<Claim>() ?? throw new InvalidOperationException("API did not return a claim.");
     }
 
-    public Task<Claim> ArchiveClaimAsync(int id) => PostLifecycleAsync<Claim>($"api/claims/{id}/archive");
-    public Task<Claim> RestoreClaimAsync(int id) => PostLifecycleAsync<Claim>($"api/claims/{id}/restore");
+    public Task<Claim> ArchiveClaimAsync(int id,long revision) => PostLifecycleAsync<Claim>($"api/claims/{id}/archive?revision={revision.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    public Task<Claim> RestoreClaimAsync(int id,long revision) => PostLifecycleAsync<Claim>($"api/claims/{id}/restore?revision={revision.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 
     public async Task<Policy> UpdatePolicyAsync(Policy policy)
     {
@@ -57,8 +57,8 @@ public sealed class ApiInsuranceDataService(HttpClient httpClient, IConfiguratio
         return await response.Content.ReadFromJsonAsync<Customer>() ?? throw new InvalidOperationException("API did not return a customer.");
     }
 
-    public Task<Customer> ArchiveCustomerAsync(int id) => PostLifecycleAsync<Customer>($"api/customers/{id}/archive");
-    public Task<Customer> RestoreCustomerAsync(int id) => PostLifecycleAsync<Customer>($"api/customers/{id}/restore");
+    public Task<Customer> ArchiveCustomerAsync(int id,long revision) => PostLifecycleAsync<Customer>($"api/customers/{id}/archive?revision={revision.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    public Task<Customer> RestoreCustomerAsync(int id,long revision) => PostLifecycleAsync<Customer>($"api/customers/{id}/restore?revision={revision.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 
     private async Task<T> PostLifecycleAsync<T>(string path)
     {

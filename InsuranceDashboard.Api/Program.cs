@@ -36,15 +36,15 @@ app.MapGet("/api/claims", async (IClaimsRepository repository) => Results.Ok(awa
 app.MapGet("/api/claims/{id:int}", async (int id, IClaimsRepository repository) => { var item = await repository.GetByIdAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
 app.MapPost("/api/claims", async (Claim claim, IClaimsRepository repository) => { var errors = DomainValidation.Claim(claim); if (errors.Count > 0) return Results.ValidationProblem(errors); var created = await repository.AddAsync(claim); return Results.Created($"/api/claims/{created.Id}", created); });
 app.MapPut("/api/claims/{id:int}", async (int id, Claim claim, IClaimsRepository repository) => { var errors = DomainValidation.Claim(claim); if (errors.Count > 0) return Results.ValidationProblem(errors); var updated = await repository.UpdateAsync(id, claim); return updated is null ? Results.NotFound() : Results.Ok(updated); });
-app.MapPost("/api/claims/{id:int}/archive", async (int id, IClaimsRepository repository) => { var item = await repository.ArchiveAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
-app.MapPost("/api/claims/{id:int}/restore", async (int id, IClaimsRepository repository) => { var item = await repository.RestoreAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
+app.MapPost("/api/claims/{id:int}/archive", async (int id, long revision, IClaimsRepository repository) => { var item = await repository.ArchiveAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
+app.MapPost("/api/claims/{id:int}/restore", async (int id, long revision, IClaimsRepository repository) => { var item = await repository.RestoreAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
 
 app.MapGet("/api/customers", async (ICustomerRepository repository) => Results.Ok(await repository.GetAllAsync()));
 app.MapGet("/api/customers/{id:int}", async (int id, ICustomerRepository repository) => { var item = await repository.GetByIdAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
 app.MapPost("/api/customers", async (Customer customer, ICustomerRepository repository) => { var errors = DomainValidation.Customer(customer); if (errors.Count > 0) return Results.ValidationProblem(errors); var created = await repository.AddAsync(customer); return Results.Created($"/api/customers/{created.Id}", created); });
 app.MapPut("/api/customers/{id:int}", async (int id, Customer customer, ICustomerRepository repository) => { var errors = DomainValidation.Customer(customer); if (errors.Count > 0) return Results.ValidationProblem(errors); var updated = await repository.UpdateAsync(id, customer); return updated is null ? Results.NotFound() : Results.Ok(updated); });
-app.MapPost("/api/customers/{id:int}/archive", async (int id, ICustomerRepository repository) => { var item = await repository.ArchiveAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
-app.MapPost("/api/customers/{id:int}/restore", async (int id, ICustomerRepository repository) => { var item = await repository.RestoreAsync(id); return item is null ? Results.NotFound() : Results.Ok(item); });
+app.MapPost("/api/customers/{id:int}/archive", async (int id, long revision, ICustomerRepository repository) => { var item = await repository.ArchiveAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
+app.MapPost("/api/customers/{id:int}/restore", async (int id, long revision, ICustomerRepository repository) => { var item = await repository.RestoreAsync(id, revision); return item is null ? Results.NotFound() : Results.Ok(item); });
 
 app.MapGet("/api/summary", async (IPolicyRepository policyRepository, IClaimsRepository claimsRepository) =>
 {
